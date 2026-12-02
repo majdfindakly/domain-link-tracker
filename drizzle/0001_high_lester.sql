@@ -1,0 +1,1 @@
+ALTER TABLE `visits` ADD `traffic` text DEFAULT 'legacy' NOT NULL;
