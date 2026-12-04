@@ -10,6 +10,22 @@ links.example.com/r/<id>       → saved destination + visit record
 links.example.com/admin        → password-protected dashboard
 ```
 
+## Screenshots
+
+These screenshots show a local demo with **entirely fictional data**. Links use example domains; IP addresses come from reserved documentation ranges. No real visitor records or production account details are shown.
+
+### Dashboard
+
+Create branded links, review summary counts, and manage your link collection.
+
+![Dashboard showing fictional campaigns, visit counts, and link creation](docs/screenshots/dashboard.png)
+
+### Visit activity
+
+An excerpt of the activity table, with device details expanded. Location and device labels are estimates; VPN status remains unknown.
+
+![Visit activity with fictional IP addresses, approximate locations, networks, and device details](docs/screenshots/visit-activity.png)
+
 ## Features
 
 - Immediate HTTP redirects with no intermediate page.
