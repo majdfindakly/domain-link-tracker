@@ -29,11 +29,15 @@ An excerpt of the activity table, with device details expanded. Location and dev
 ## Features
 
 - Immediate HTTP redirects with no intermediate page.
+- Optional custom names such as `/r/spring-sale`, with duplicate-name protection.
+- Edit link titles and destinations while preserving shared URLs and visit history.
+- Download 1024px PNG QR codes generated locally in the browser.
 - Single-admin dashboard: create, copy, filter, delete, and export links and visits.
 - Public IP, approximate location, network/ASN, browser, device category, language, and referring hostname for likely browser requests.
 - Preview-bot and prefetch classification; HEAD requests redirect without recording.
 - Cloudflare-only metadata. No cookies, fingerprinting scripts, GPS requests, or third-party IP lookups.
 - Thirty-day reporting window, with up to 2,000 recent requests shown.
+- Daily scheduled cleanup of visits older than 30 days, even without dashboard traffic.
 
 This is an early-stage project, built with React, TypeScript, Vinext (beta), Drizzle, Workers, and D1. It is intended for a single owner, not a public link-shortening service.
 
@@ -109,7 +113,36 @@ IP geolocation describes an estimated network location, not a person's home or G
 
 Likely browser requests store IP, country, Cloudflare location/network metadata, user agent, language, referring hostname, time, and link ID. Automated/unclassified requests store time, link ID, classification, and user agent, but not IP or enrichment fields. Referrer paths and query strings are discarded. Root-page redirects are not recorded.
 
-Old records are removed when a tracked link is visited or the dashboard is loaded; deletion is **not scheduled**. Inactive deployments can retain older rows until the next cleanup. Deleting a link removes its visit records. Account-level backups/logs have their own retention policies.
+Old visit records are removed daily at **03:00 UTC** by a Cloudflare Cron Trigger, with additional cleanup on tracked visits and dashboard loads. The daily schedule can leave expired records stored until the next successful run; monitor scheduled-event failures in Cloudflare. Cleanup preserves the links themselves. Deleting a link removes its visit records. Account-level backups/logs have their own retention policies.
+
+## Custom names, editing, and QR codes
+
+When creating a link, optionally enter a custom name such as `spring-sale`. Names use 3–64 lowercase letters, numbers, or hyphens, and must start and end with a letter or number. Uppercase input is normalized. Leave the field empty to generate a random ID. Names are unique across all links, including existing random IDs; duplicates return a conflict instead of replacing a link.
+
+Use **Edit** beside a link to change its title or HTTPS destination. Its shared `/r/…` URL and past visit records stay the same. Custom names cannot be renamed after creation, so existing shared links and printed QR codes remain usable. Historical visits remain associated with the link; previous destinations are not versioned.
+
+Use **QR code** to preview and download a PNG. The image encodes the shared tracking URL, not the current destination, so later destination edits also work for printed codes. Generation happens entirely in your browser with no external QR service. Open the admin dashboard on the hostname you want to share before downloading, and scan a code before printing it.
+
+## Updating an existing installation
+
+Keep your own Worker name, database ID, custom domain, and root destination when pulling updates. Do not replace these with the example config. The new migration adds a time index for scheduled cleanup; it does not rename existing links or remove their history.
+
+Add the following top-level setting to your Wrangler configuration if it is missing:
+
+```json
+"triggers": { "crons": ["0 3 * * *"] }
+```
+
+Then run:
+
+```sh
+npm ci
+npm run db:migrate:remote
+npm run build
+npm run deploy
+```
+
+Confirm the daily cron appears under your Worker's triggers in Cloudflare. Schedule changes can take time to propagate; see [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/). The repository's CI never deploys or touches your remote database.
 
 ## Security and responsible operation
 
@@ -123,9 +156,10 @@ Admin/API access uses HTTP Basic authentication over HTTPS and a single shared s
 npm test
 npm run typecheck
 npm run build
+npm run test:scheduled
 ```
 
-With the local preview running, `npm run test:smoke` checks authentication, redirects, bot handling, and deletion using a disposable local link.
+With the local preview running, `npm run test:smoke` checks authentication, redirects, custom names, editing, bot handling, and deletion using disposable local links. `npm run test:scheduled` tests the compiled Worker's scheduled handler and concurrent duplicate-name protection with a fresh isolated database. It does not use local or remote visitor records.
 
 Source: `worker/` handles edge authentication and routing; `app/` contains the dashboard and API; `lib/` holds classification and metadata helpers; `db/` and `drizzle/` define the database. `npm run db:generate` generates migrations after schema changes. Apply them locally before remote deployment. CI runs checks only and has no deployment credentials.
 

@@ -1,0 +1,1 @@
+CREATE INDEX `visits_time` ON `visits` (`time`);

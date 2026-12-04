@@ -8,4 +8,4 @@ export const visits = sqliteTable('visits', {
  ip: text('ip'), country: text('country'), agent: text('agent'),
  traffic: text('traffic').notNull().default('legacy'),
  details: text('details'),
-}, t => [index('visits_link_time').on(t.linkId, t.time)]);
+}, t => [index('visits_link_time').on(t.linkId, t.time), index('visits_time').on(t.time)]);
